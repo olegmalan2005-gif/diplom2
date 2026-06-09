@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Реєстрація')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="auth-title">Реєстрація</h1>
+                    <p class="auth-subtitle">Створіть обліковий запис волонтера</p>
+                </div>
+
+                <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label for="fullName" class="form-label">Повне ім'я</label>
+                        <input type="text" id="fullName" name="fullName" class="form-input"
+                               placeholder="Іван Петренко" required minlength="2">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" id="email" name="email" class="form-input"
+                               placeholder="your@email.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password" class="form-label">Пароль</label>
+                        <input type="password" id="password" name="password" class="form-input"
+                               placeholder="Мінімум 8 символів" required minlength="8">
+                        <small class="form-hint">Мінімум 8 символів, включаючи цифри та літери</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword" class="form-label">Підтвердіть пароль</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" class="form-input"
+                               placeholder="Повторіть пароль" required>
+                    </div>
+
+                    <div id="registerError" class="alert alert-error" style="display: none;"></div>
+                    <div id="registerSuccess" class="alert alert-success" style="display: none;"></div>
+
+                    <button type="submit" class="btn btn-primary btn-block" id="registerBtn">
+                        <span class="btn-text">Зареєструватися</span>
+                        <span class="btn-loading" style="display: none;">Завантаження...</span>
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Вже маєте обліковий запис? <a href="/login">Увійти</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+async function handleRegister(event) {
+    event.preventDefault();
+
+    const btn = document.getElementById('registerBtn');
+    const errorDiv = document.getElementById('registerError');
+    const successDiv = document.getElementById('registerSuccess');
+    const btnText = btn.querySelector('.btn-text');
+    const btnLoading = btn.querySelector('.btn-loading');
+
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+
+    if (password !== confirmPassword) {
+        errorDiv.textContent = 'Паролі не співпадають';
+        errorDiv.style.display = 'block';
+        successDiv.style.display = 'none';
+        return;
+    }
+
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    btnLoading.style.display = 'inline';
+    errorDiv.style.display = 'none';
+    successDiv.style.display = 'none';
+
+    const fullName = document.getElementById('fullName').value;
+    const email = document.getElementById('email').value;
+
+    try {
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName, email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            successDiv.innerHTML = `
+                <strong>Реєстрація успішна!</strong><br>
+                Ваш обліковий запис очікує на підтвердження адміністратором.<br>
+                <a href="/login">Увійти</a>
+            `;
+            successDiv.style.display = 'block';
+            document.getElementById('registerForm').reset();
+        } else {
+            if (data.validationErrors) {
+                const errors = Object.values(data.validationErrors).join('<br>');
+                errorDiv.innerHTML = errors;
+            } else {
+                errorDiv.textContent = data.message || 'Помилка реєстрації';
+            }
+            errorDiv.style.display = 'block';
+        }
+    } catch (error) {
+        errorDiv.textContent = 'Помилка з\'єднання з сервером';
+        errorDiv.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        btnLoading.style.display = 'none';
+    }
+}
+
+// Redirect if already logged in
+document.addEventListener('DOMContentLoaded', function() {
+    const token = localStorage.getItem('token');
+    if (token) {
+        window.location.href = '/dashboard';
+    }
+});
+</script>
+</body>
+</html>

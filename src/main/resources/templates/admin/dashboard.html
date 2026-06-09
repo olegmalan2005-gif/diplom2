@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Адмін-панель')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Адміністративна панель</h1>
+            <p class="page-subtitle">Керування користувачами та контентом</p>
+        </div>
+
+        <!-- Stats Overview -->
+        <section class="admin-stats">
+            <div class="stat-card stat-pending" onclick="window.location.href='/admin/users?status=PENDING'">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="pendingCount">-</span>
+                    <span class="stat-label">Очікують підтвердження</span>
+                </div>
+            </div>
+            <div class="stat-card stat-approved" onclick="window.location.href='/admin/users?status=APPROVED'">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="approvedCount">-</span>
+                    <span class="stat-label">Підтверджених волонтерів</span>
+                </div>
+            </div>
+            <div class="stat-card stat-blocked" onclick="window.location.href='/admin/users?status=BLOCKED'">
+                <div class="stat-icon">🚫</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="blockedCount">-</span>
+                    <span class="stat-label">Заблокованих</span>
+                </div>
+            </div>
+            <div class="stat-card" onclick="window.location.href='/admin/users'">
+                <div class="stat-icon">👥</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="totalCount">-</span>
+                    <span class="stat-label">Всього користувачів</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="admin-actions">
+            <h2 class="section-title">Швидкі дії</h2>
+            <div class="actions-grid">
+                <a href="/admin/users?status=PENDING" class="action-card action-urgent">
+                    <div class="action-icon">👤</div>
+                    <h3 class="action-title">Нові заявки</h3>
+                    <p class="action-text">Переглянути та затвердити нових волонтерів</p>
+                    <span class="action-badge" id="pendingBadge">0</span>
+                </a>
+                <a href="/admin/users" class="action-card">
+                    <div class="action-icon">📋</div>
+                    <h3 class="action-title">Всі користувачі</h3>
+                    <p class="action-text">Управління обліковими записами</p>
+                </a>
+                <a href="/modules" class="action-card">
+                    <div class="action-icon">📚</div>
+                    <h3 class="action-title">Модулі</h3>
+                    <p class="action-text">Переглянути навчальні матеріали</p>
+                </a>
+                <a href="/profile" class="action-card">
+                    <div class="action-icon">⚙️</div>
+                    <h3 class="action-title">Мій профіль</h3>
+                    <p class="action-text">Інформація про обліковий запис</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Recent Pending Users -->
+        <section class="pending-users">
+            <div class="section-header">
+                <h2 class="section-title">Нові заявки на підтвердження</h2>
+                <a href="/admin/users?status=PENDING" class="btn btn-outline btn-sm">Переглянути всі</a>
+            </div>
+            <div class="users-table-container" id="pendingUsersContainer">
+                <div class="loading">Завантаження...</div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+    requireAdmin();
+
+    try {
+        // Load all users to calculate stats
+        const allUsers = await apiRequest('/api/admin/users');
+
+        const pending = allUsers.filter(u => u.volunteerStatus === 'PENDING');
+        const approved = allUsers.filter(u => u.volunteerStatus === 'APPROVED');
+        const blocked = allUsers.filter(u => u.volunteerStatus === 'BLOCKED');
+
+        document.getElementById('pendingCount').textContent = pending.length;
+        document.getElementById('approvedCount').textContent = approved.length;
+        document.getElementById('blockedCount').textContent = blocked.length;
+        document.getElementById('totalCount').textContent = allUsers.length;
+        document.getElementById('pendingBadge').textContent = pending.length;
+
+        // Show pending users table
+        const container = document.getElementById('pendingUsersContainer');
+
+        if (pending.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state-small">
+                    <p>Немає нових заявок на підтвердження</p>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Ім'я</th>
+                            <th>Email</th>
+                            <th>Дата реєстрації</th>
+                            <th>Дії</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${pending.slice(0, 5).map(user => `
+                            <tr>
+                                <td>${escapeHtml(user.fullName)}</td>
+                                <td>${escapeHtml(user.email)}</td>
+                                <td>${formatDate(user.createdAt)}</td>
+                                <td>
+                                    <a href="/admin/users/${user.id}" class="btn btn-primary btn-sm">Переглянути</a>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+    } catch (error) {
+        console.error('Error loading admin data:', error);
+        showToast('Помилка завантаження даних', 'error');
+    }
+});
+</script>
+</body>
+</html>

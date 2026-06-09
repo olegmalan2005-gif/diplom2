@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Управління користувачами')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <div class="page-header-content">
+                <h1 class="page-title">Управління користувачами</h1>
+                <p class="page-subtitle">Перегляд та управління обліковими записами волонтерів</p>
+            </div>
+            <a href="/admin" class="btn btn-outline">← До панелі</a>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label class="filter-label">Статус:</label>
+                <select id="statusFilter" class="filter-select" onchange="filterUsers()">
+                    <option value="">Всі</option>
+                    <option value="PENDING">Очікують</option>
+                    <option value="APPROVED">Підтверджені</option>
+                    <option value="BLOCKED">Заблоковані</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Пошук:</label>
+                <input type="text" id="searchInput" class="filter-input" placeholder="Ім'я або email..."
+                       oninput="filterUsers()">
+            </div>
+            <div class="filter-stats">
+                <span id="filterResultsCount">0</span> користувачів
+            </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="users-table-container" id="usersContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження користувачів...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+let allUsers = [];
+
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+    requireAdmin();
+
+    // Check URL for status parameter
+    const urlParams = new URLSearchParams(window.location.search);
+    const statusParam = urlParams.get('status');
+    if (statusParam) {
+        document.getElementById('statusFilter').value = statusParam;
+    }
+
+    await loadUsers();
+});
+
+async function loadUsers() {
+    try {
+        allUsers = await apiRequest('/api/admin/users');
+        filterUsers();
+    } catch (error) {
+        console.error('Error loading users:', error);
+        document.getElementById('usersContainer').innerHTML = `
+            <div class="error-state">
+                <div class="error-icon">❌</div>
+                <h3>Помилка завантаження</h3>
+                <p>Не вдалося завантажити список користувачів.</p>
+                <button class="btn btn-primary" onclick="loadUsers()">Спробувати знову</button>
+            </div>
+        `;
+    }
+}
+
+function filterUsers() {
+    const statusFilter = document.getElementById('statusFilter').value;
+    const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    let filtered = allUsers;
+
+    if (statusFilter) {
+        filtered = filtered.filter(u => u.volunteerStatus === statusFilter);
+    }
+
+    if (searchQuery) {
+        filtered = filtered.filter(u =>
+            u.fullName.toLowerCase().includes(searchQuery) ||
+            u.email.toLowerCase().includes(searchQuery)
+        );
+    }
+
+    document.getElementById('filterResultsCount').textContent = filtered.length;
+    renderUsersTable(filtered);
+}
+
+function renderUsersTable(users) {
+    const container = document.getElementById('usersContainer');
+
+    if (users.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>Користувачів не знайдено</h3>
+                <p>Змініть параметри фільтрації</p>
+            </div>
+        `;
+        return;
+    }
+
+    const statusBadge = (status) => {
+        const map = {
+            'PENDING': { text: 'Очікує', class: 'status-pending' },
+            'APPROVED': { text: 'Підтверджено', class: 'status-approved' },
+            'BLOCKED': { text: 'Заблоковано', class: 'status-blocked' }
+        };
+        const s = map[status] || { text: status, class: '' };
+        return `<span class="status-badge ${s.class}">${s.text}</span>`;
+    };
+
+    const roleBadge = (role) => {
+        return role === 'ADMIN'
+            ? '<span class="role-badge role-admin">Адмін</span>'
+            : '<span class="role-badge role-user">Користувач</span>';
+    };
+
+    container.innerHTML = `
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>Ім'я</th>
+                    <th>Email</th>
+                    <th>Роль</th>
+                    <th>Статус</th>
+                    <th>Дата реєстрації</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${users.map(user => `
+                    <tr>
+                        <td class="td-name">${escapeHtml(user.fullName)}</td>
+                        <td class="td-email">${escapeHtml(user.email)}</td>
+                        <td>${roleBadge(user.role)}</td>
+                        <td>${statusBadge(user.volunteerStatus)}</td>
+                        <td>${formatDate(user.createdAt)}</td>
+                        <td>
+                            <a href="/admin/users/${user.id}" class="btn btn-outline btn-sm">Детальніше</a>
+                        </td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+}
+</script>
+</body>
+</html>

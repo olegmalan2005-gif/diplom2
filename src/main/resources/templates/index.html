@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Головна')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-badge">Платформа кібербезпеки для волонтерів</div>
+                <h1 class="hero-title">Центр Інформаційної Безпеки</h1>
+                <p class="hero-subtitle">Навчайтесь захищати цифровий простір. Практичні знання з кібербезпеки, тести та чек-листи — все в одному місці.</p>
+                <div class="hero-actions">
+                    <a href="/register" class="btn btn-primary btn-lg">Стати волонтером</a>
+                    <a href="/login" class="btn btn-outline btn-lg">Увійти</a>
+                </div>
+                <div class="hero-trust">
+                    <span class="trust-item">&#10003; Безкоштовно</span>
+                    <span class="trust-item">&#10003; Для волонтерів</span>
+                    <span class="trust-item">&#10003; Практичні знання</span>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="shield-wrapper">
+                    <div class="shield-icon">&#128737;</div>
+                    <div class="shield-ring shield-ring-1"></div>
+                    <div class="shield-ring shield-ring-2"></div>
+                    <div class="shield-ring shield-ring-3"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats">
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">Навчальних модулів</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">5</div>
+                    <div class="stat-label">Тестів знань</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">30+</div>
+                    <div class="stat-label">Питань у тестах</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">4</div>
+                    <div class="stat-label">Чек-листи безпеки</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features">
+        <div class="container">
+            <h2 class="section-title">Що ви отримаєте</h2>
+            <p class="section-subtitle">Комплексна програма навчання для захисту цифрової безпеки</p>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">&#128218;</div>
+                    <h3 class="feature-title">Навчальні модулі</h3>
+                    <p class="feature-text">5 структурованих модулів: від основ інформаційної безпеки до захисту мереж та персональних даних</p>
+                    <div class="feature-tags">
+                        <span class="tag">Основи CIA</span>
+                        <span class="tag">Персональні дані</span>
+                        <span class="tag">Мережі</span>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#9989;</div>
+                    <h3 class="feature-title">Чек-листи безпеки</h3>
+                    <p class="feature-text">4 практичних чек-листи: базова безпека, паролі, захист від фішингу та безпека пристроїв</p>
+                    <div class="feature-tags">
+                        <span class="tag">Паролі</span>
+                        <span class="tag">Фішинг</span>
+                        <span class="tag">Пристрої</span>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#128221;</div>
+                    <h3 class="feature-title">Тестування знань</h3>
+                    <p class="feature-text">5 інтерактивних тестів з миттєвою перевіркою результатів та детальним зворотнім зв'язком</p>
+                    <div class="feature-tags">
+                        <span class="tag">Базові знання</span>
+                        <span class="tag">Фішинг</span>
+                        <span class="tag">Мережі</span>
+                    </div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">&#127891;</div>
+                    <h3 class="feature-title">Сертифікація</h3>
+                    <p class="feature-text">Підтвердження ваших знань після успішного проходження всіх тестів та модулів курсу</p>
+                    <div class="feature-tags">
+                        <span class="tag">Верифікація</span>
+                        <span class="tag">Волонтер</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Topics Section -->
+    <section class="topics">
+        <div class="container">
+            <h2 class="section-title">Теми, які ви вивчите</h2>
+            <p class="section-subtitle">Практичні навички захисту в цифровому просторі</p>
+            <div class="topics-grid">
+                <div class="topic-card topic-blue">
+                    <div class="topic-icon">&#128274;</div>
+                    <div class="topic-content">
+                        <h4>Основи інформаційної безпеки</h4>
+                        <p>Тріада CIA: конфіденційність, цілісність та доступність даних</p>
+                    </div>
+                </div>
+                <div class="topic-card topic-red">
+                    <div class="topic-icon">&#128272;</div>
+                    <div class="topic-content">
+                        <h4>Паролі та автентифікація</h4>
+                        <p>Надійні паролі, менеджери паролів та двофакторна автентифікація</p>
+                    </div>
+                </div>
+                <div class="topic-card topic-orange">
+                    <div class="topic-icon">&#9888;</div>
+                    <div class="topic-content">
+                        <h4>Фішинг та соціальна інженерія</h4>
+                        <p>Розпізнавання та протидія маніпулятивним атакам</p>
+                    </div>
+                </div>
+                <div class="topic-card topic-green">
+                    <div class="topic-icon">&#127760;</div>
+                    <div class="topic-content">
+                        <h4>Безпека мереж та VPN</h4>
+                        <p>Захист у публічних мережах, брандмауери та шифрування</p>
+                    </div>
+                </div>
+                <div class="topic-card topic-purple">
+                    <div class="topic-icon">&#128100;</div>
+                    <div class="topic-content">
+                        <h4>Персональні дані та GDPR</h4>
+                        <p>Права суб'єктів даних та методи захисту приватної інформації</p>
+                    </div>
+                </div>
+                <div class="topic-card topic-teal">
+                    <div class="topic-icon">&#128190;</div>
+                    <div class="topic-content">
+                        <h4>Резервне копіювання</h4>
+                        <p>Правило 3-2-1 та стратегії захисту від втрати даних</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Security Tips Section -->
+    <section class="security-tips">
+        <div class="container">
+            <h2 class="section-title">Топ порад з кібербезпеки</h2>
+            <p class="section-subtitle">Прості правила, які захистять вас вже сьогодні</p>
+            <div class="tips-grid">
+                <div class="tip-card">
+                    <div class="tip-number">01</div>
+                    <div class="tip-content">
+                        <h4>Унікальний пароль для кожного сайту</h4>
+                        <p>Якщо один сервіс зламано — інші залишаться захищеними. Використовуйте менеджер паролів.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">02</div>
+                    <div class="tip-content">
+                        <h4>Увімкніть 2FA скрізь де можливо</h4>
+                        <p>Двофакторна автентифікація блокує 99% автоматизованих атак навіть при скомпрометованому паролі.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">03</div>
+                    <div class="tip-content">
+                        <h4>Думайте перш ніж клікати</h4>
+                        <p>Перевіряйте відправника та URL перед кліком. Легітимні організації не просять паролі через email.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">04</div>
+                    <div class="tip-content">
+                        <h4>Оновлюйте програмне забезпечення</h4>
+                        <p>80% успішних кібератак використовують відомі вразливості у застарілому ПЗ.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">05</div>
+                    <div class="tip-content">
+                        <h4>VPN у публічних мережах</h4>
+                        <p>Публічний Wi-Fi — небезпечна зона. VPN шифрує ваш трафік і захищає від перехоплення.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">06</div>
+                    <div class="tip-content">
+                        <h4>Правило 3-2-1 для резервних копій</h4>
+                        <p>3 копії даних, на 2 різних носіях, 1 зберігається поза межами офісу (хмара або інше місце).</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">07</div>
+                    <div class="tip-content">
+                        <h4>Перевіряйте HTTPS на сайтах</h4>
+                        <p>Замок у адресному рядку означає зашифроване з'єднання. Не вводьте паролі на HTTP сайтах.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">08</div>
+                    <div class="tip-content">
+                        <h4>Шифруйте диск пристрою</h4>
+                        <p>Якщо пристрій вкрадуть — зашифрований диск не дозволить отримати доступ до ваших даних.</p>
+                    </div>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-number">09</div>
+                    <div class="tip-content">
+                        <h4>Перевіряйте дозволи додатків</h4>
+                        <p>Додаток для ліхтарика не потребує доступу до контактів. Регулярно переглядайте дозволи.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="how-it-works">
+        <div class="container">
+            <h2 class="section-title">Як це працює</h2>
+            <p class="section-subtitle">Чотири кроки до захищеного цифрового простору</p>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3 class="step-title">Реєстрація</h3>
+                    <p class="step-text">Створіть обліковий запис та заповніть профіль волонтера</p>
+                </div>
+                <div class="step-arrow">&#8594;</div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3 class="step-title">Підтвердження</h3>
+                    <p class="step-text">Адміністратор перевірить вашу заявку та надасть доступ</p>
+                </div>
+                <div class="step-arrow">&#8594;</div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3 class="step-title">Навчання</h3>
+                    <p class="step-text">Вивчайте модулі, використовуйте чек-листи на практиці</p>
+                </div>
+                <div class="step-arrow">&#8594;</div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h3 class="step-title">Тестування</h3>
+                    <p class="step-text">Пройдіть всі тести та підтвердіть свої знання з кібербезпеки</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alert Section -->
+    <section class="threat-alert">
+        <div class="container">
+            <div class="alert-content">
+                <div class="alert-icon">&#128680;</div>
+                <div class="alert-text">
+                    <h3>Чи знаєте ви?</h3>
+                    <p>95% кібератак починаються з помилки людини. Навчання — найефективніший захист від кіберзагроз.</p>
+                </div>
+                <a href="/register" class="btn btn-white">Почати навчання</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="container">
+            <div class="cta-content">
+                <h2 class="cta-title">Готові захистити цифровий простір?</h2>
+                <p class="cta-text">Приєднуйтесь до спільноти волонтерів та здобудьте практичні навички кібербезпеки</p>
+                <div class="cta-actions">
+                    <a href="/register" class="btn btn-primary btn-lg">Зареєструватися безкоштовно</a>
+                    <a href="/login" class="btn btn-outline-white btn-lg">Вже є акаунт</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Мій профіль')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Мій профіль</h1>
+            <p class="page-subtitle">Інформація про ваш обліковий запис</p>
+        </div>
+
+        <div class="profile-container">
+            <div class="profile-card">
+                <div class="profile-header">
+                    <div class="profile-avatar">
+                        <span id="avatarInitials">U</span>
+                    </div>
+                    <div class="profile-info">
+                        <h2 class="profile-name" id="profileName">Завантаження...</h2>
+                        <span class="profile-role" id="profileRole">-</span>
+                    </div>
+                </div>
+
+                <div class="profile-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Email:</span>
+                        <span class="detail-value" id="profileEmail">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Статус волонтера:</span>
+                        <span class="detail-value">
+                            <span class="status-badge" id="profileStatus">-</span>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Дата реєстрації:</span>
+                        <span class="detail-value" id="profileCreatedAt">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Останнє оновлення:</span>
+                        <span class="detail-value" id="profileUpdatedAt">-</span>
+                    </div>
+                </div>
+
+                <div class="profile-status-info" id="statusInfo">
+                    <!-- Dynamic status information -->
+                </div>
+            </div>
+
+            <div class="profile-actions">
+                <a href="/dashboard" class="btn btn-outline">← Назад до панелі</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    try {
+        const user = await apiRequest('/api/auth/me');
+
+        // Update local storage
+        localStorage.setItem('user', JSON.stringify(user));
+
+        // Display profile info
+        document.getElementById('profileName').textContent = user.fullName;
+        document.getElementById('profileEmail').textContent = user.email;
+
+        // Avatar initials
+        const initials = user.fullName.split(' ')
+            .map(n => n[0])
+            .join('')
+            .toUpperCase()
+            .substring(0, 2);
+        document.getElementById('avatarInitials').textContent = initials;
+
+        // Role badge
+        const roleMap = { 'ADMIN': 'Адміністратор', 'USER': 'Користувач' };
+        document.getElementById('profileRole').textContent = roleMap[user.role] || user.role;
+
+        // Status badge with styling
+        const statusBadge = document.getElementById('profileStatus');
+        const statusMap = {
+            'PENDING': { text: 'Очікує підтвердження', class: 'status-pending' },
+            'APPROVED': { text: 'Підтверджено', class: 'status-approved' },
+            'BLOCKED': { text: 'Заблоковано', class: 'status-blocked' }
+        };
+        const status = statusMap[user.volunteerStatus] || { text: user.volunteerStatus, class: '' };
+        statusBadge.textContent = status.text;
+        statusBadge.className = 'status-badge ' + status.class;
+
+        // Dates
+        document.getElementById('profileCreatedAt').textContent = formatDate(user.createdAt);
+        document.getElementById('profileUpdatedAt').textContent = formatDate(user.updatedAt);
+
+        // Status info message
+        const statusInfo = document.getElementById('statusInfo');
+        if (user.volunteerStatus === 'PENDING') {
+            statusInfo.innerHTML = `
+                <div class="info-box info-warning">
+                    <div class="info-icon">⏳</div>
+                    <div class="info-content">
+                        <h4>Ваша заявка на розгляді</h4>
+                        <p>Адміністратор перегляне вашу заявку найближчим часом. Поки що ви маєте доступ до вступних матеріалів.</p>
+                    </div>
+                </div>
+            `;
+        } else if (user.volunteerStatus === 'APPROVED') {
+            statusInfo.innerHTML = `
+                <div class="info-box info-success">
+                    <div class="info-icon">✅</div>
+                    <div class="info-content">
+                        <h4>Повний доступ активовано</h4>
+                        <p>Ви маєте доступ до всіх навчальних матеріалів, чек-листів та тестів.</p>
+                    </div>
+                </div>
+            `;
+        } else if (user.volunteerStatus === 'BLOCKED') {
+            statusInfo.innerHTML = `
+                <div class="info-box info-error">
+                    <div class="info-icon">🚫</div>
+                    <div class="info-content">
+                        <h4>Доступ обмежено</h4>
+                        <p>Ваш обліковий запис було заблоковано. Зверніться до адміністратора для отримання додаткової інформації.</p>
+                    </div>
+                </div>
+            `;
+        }
+
+    } catch (error) {
+        console.error('Error loading profile:', error);
+        showToast('Помилка завантаження профілю', 'error');
+    }
+});
+</script>
+</body>
+</html>

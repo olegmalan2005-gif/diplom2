@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' | Центр Безпеки'">Центр Безпеки</title>
+    <link rel="icon" type="image/x-icon" th:href="@{/images/favicon.ico}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!-- Header Fragment -->
+<header th:fragment="header" class="header">
+    <div class="container header-content">
+        <a href="/" class="logo">
+            <span class="logo-icon">🛡️</span>
+            <span class="logo-text">Центр Безпеки</span>
+        </a>
+        <nav class="nav" id="mainNav">
+            <!-- Public navigation -->
+            <div class="nav-public" id="navPublic">
+                <a href="/login" class="nav-link">Вхід</a>
+                <a href="/register" class="nav-link btn btn-primary">Реєстрація</a>
+            </div>
+            <!-- Authenticated user navigation -->
+            <div class="nav-auth" id="navAuth" style="display: none;">
+                <a href="/dashboard" class="nav-link">Панель</a>
+                <a href="/modules" class="nav-link">Модулі</a>
+                <a href="/checklists" class="nav-link nav-approved" style="display: none;">Чек-листи</a>
+                <a href="/quizzes" class="nav-link nav-approved" style="display: none;">Тести</a>
+                <a href="/admin" class="nav-link nav-admin" style="display: none;">Адмін</a>
+                <div class="nav-user">
+                    <span class="user-name" id="navUserName"></span>
+                    <button class="btn btn-outline" onclick="logout()">Вихід</button>
+                </div>
+            </div>
+        </nav>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </div>
+</header>
+
+<!-- Footer Fragment -->
+<footer th:fragment="footer" class="footer">
+    <div class="container">
+        <div class="footer-content">
+            <div class="footer-brand">
+                <span class="logo-icon">🛡️</span>
+                <span>Центр Інформаційної Безпеки</span>
+            </div>
+            <p class="footer-text">Навчальна платформа з кібербезпеки для волонтерів</p>
+            <p class="footer-copy">&copy; 2026 Центр Безпеки. Всі права захищено.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- Scripts Fragment -->
+<div th:fragment="scripts">
+    <script th:src="@{/js/app.js}"></script>
+</div>
+
+</body>
+</html>

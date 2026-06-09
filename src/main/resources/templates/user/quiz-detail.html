@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Тест')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="/quizzes">← Назад до тестів</a>
+        </div>
+
+        <!-- Quiz Container -->
+        <div class="quiz-container" id="quizContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження тесту...</p>
+            </div>
+        </div>
+
+        <!-- Results Container (hidden initially) -->
+        <div class="quiz-results" id="quizResults" style="display: none;">
+            <!-- Results will be rendered here -->
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+let currentQuiz = null;
+let userAnswers = {};
+
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    // Get quiz ID from URL
+    const pathParts = window.location.pathname.split('/');
+    const quizId = pathParts[pathParts.length - 1];
+
+    if (!quizId) {
+        window.location.href = '/quizzes';
+        return;
+    }
+
+    try {
+        const quiz = await apiRequest(`/api/quizzes/${quizId}`);
+        currentQuiz = quiz;
+        renderQuiz(quiz);
+        document.title = quiz.title + ' | Центр Безпеки';
+
+    } catch (error) {
+        console.error('Error loading quiz:', error);
+        document.getElementById('quizContainer').innerHTML = `
+            <div class="error-state">
+                <div class="error-icon">❌</div>
+                <h3>Тест не знайдено</h3>
+                <p>Можливо, тест був видалений або у вас немає до нього доступу.</p>
+                <a href="/quizzes" class="btn btn-primary">До списку тестів</a>
+            </div>
+        `;
+    }
+});
+
+function renderQuiz(quiz) {
+    const container = document.getElementById('quizContainer');
+
+    container.innerHTML = `
+        <div class="quiz-header">
+            <h1 class="quiz-title">${escapeHtml(quiz.title)}</h1>
+            <p class="quiz-info">Оберіть правильну відповідь на кожне питання</p>
+        </div>
+
+        <form id="quizForm" class="quiz-form" onsubmit="submitQuiz(event)">
+            ${quiz.questions.map((q, qIndex) => `
+                <div class="question-card" id="question-${qIndex}">
+                    <div class="question-number">Питання ${qIndex + 1} з ${quiz.questions.length}</div>
+                    <h3 class="question-text">${escapeHtml(q.question)}</h3>
+                    <div class="options-list">
+                        ${q.options.map((option, oIndex) => `
+                            <label class="option-label">
+                                <input type="radio" name="question-${qIndex}" value="${oIndex}"
+                                       onchange="selectAnswer(${qIndex}, ${oIndex})" required>
+                                <span class="option-marker">${String.fromCharCode(65 + oIndex)}</span>
+                                <span class="option-text">${escapeHtml(option)}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('')}
+
+            <div class="quiz-footer">
+                <div class="quiz-progress">
+                    <span id="answeredCount">0</span> з ${quiz.questions.length} питань відповідено
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                    <span class="btn-text">Завершити тест</span>
+                    <span class="btn-loading" style="display: none;">Обробка...</span>
+                </button>
+            </div>
+        </form>
+    `;
+}
+
+function selectAnswer(questionIndex, optionIndex) {
+    userAnswers[questionIndex] = optionIndex;
+    updateProgress();
+}
+
+function updateProgress() {
+    const answeredCount = Object.keys(userAnswers).length;
+    document.getElementById('answeredCount').textContent = answeredCount;
+
+    const submitBtn = document.getElementById('submitBtn');
+    if (currentQuiz && answeredCount === currentQuiz.questions.length) {
+        submitBtn.disabled = false;
+    } else {
+        submitBtn.disabled = true;
+    }
+}
+
+async function submitQuiz(event) {
+    event.preventDefault();
+
+    if (!currentQuiz) return;
+
+    const btn = document.getElementById('submitBtn');
+    const btnText = btn.querySelector('.btn-text');
+    const btnLoading = btn.querySelector('.btn-loading');
+
+    btn.disabled = true;
+    btnText.style.display = 'none';
+    btnLoading.style.display = 'inline';
+
+    // Prepare answers array in order
+    const answers = [];
+    for (let i = 0; i < currentQuiz.questions.length; i++) {
+        answers.push(userAnswers[i] !== undefined ? userAnswers[i] : -1);
+    }
+
+    try {
+        const result = await apiRequest(`/api/quizzes/${currentQuiz.id}/submit`, {
+            method: 'POST',
+            body: JSON.stringify({ answers })
+        });
+
+        // Show results
+        showResults(result);
+
+    } catch (error) {
+        console.error('Error submitting quiz:', error);
+        showToast('Помилка відправки тесту', 'error');
+
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        btnLoading.style.display = 'none';
+    }
+}
+
+function showResults(result) {
+    document.getElementById('quizContainer').style.display = 'none';
+    const resultsContainer = document.getElementById('quizResults');
+    resultsContainer.style.display = 'block';
+
+    const score = result.score || 0;
+    const scoreClass = score >= 80 ? 'score-excellent' : score >= 60 ? 'score-good' : score >= 40 ? 'score-fair' : 'score-poor';
+    const scoreMessage = score >= 80 ? 'Відмінний результат!' :
+                         score >= 60 ? 'Хороший результат!' :
+                         score >= 40 ? 'Непоганий результат' :
+                         'Потрібно більше практики';
+
+    resultsContainer.innerHTML = `
+        <div class="results-card">
+            <div class="results-header">
+                <div class="results-icon">${score >= 60 ? '🎉' : '📚'}</div>
+                <h2 class="results-title">Тест завершено!</h2>
+            </div>
+
+            <div class="score-display ${scoreClass}">
+                <div class="score-circle">
+                    <span class="score-value">${Math.round(score)}%</span>
+                </div>
+                <p class="score-message">${scoreMessage}</p>
+            </div>
+
+            <div class="results-details">
+                <p>Тест: <strong>${escapeHtml(result.quizTitle || currentQuiz.title)}</strong></p>
+                <p>Дата: <strong>${formatDate(result.submittedAt)}</strong></p>
+            </div>
+
+            <div class="results-actions">
+                <a href="/quizzes" class="btn btn-outline">До списку тестів</a>
+                <a href="/dashboard" class="btn btn-primary">До панелі</a>
+            </div>
+        </div>
+    `;
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

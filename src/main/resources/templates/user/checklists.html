@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Чек-листи безпеки')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Чек-листи безпеки</h1>
+            <p class="page-subtitle">Практичні списки для перевірки безпеки</p>
+        </div>
+
+        <!-- Access Denied for non-approved users -->
+        <div id="accessDenied" class="info-box info-warning" style="display: none;">
+            <div class="info-icon">🔒</div>
+            <div class="info-content">
+                <h4>Доступ обмежено</h4>
+                <p>Чек-листи доступні лише для підтверджених волонтерів. Дочекайтесь підтвердження вашого облікового запису.</p>
+                <a href="/dashboard" class="btn btn-outline btn-sm">← Назад до панелі</a>
+            </div>
+        </div>
+
+        <!-- Checklists Container -->
+        <div class="checklists-container" id="checklistsContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження чек-листів...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    const user = getCurrentUser();
+    if (user && user.volunteerStatus !== 'APPROVED') {
+        document.getElementById('accessDenied').style.display = 'flex';
+        document.getElementById('checklistsContainer').style.display = 'none';
+        return;
+    }
+
+    try {
+        const checklists = await apiRequest('/api/checklists');
+        const container = document.getElementById('checklistsContainer');
+
+        if (checklists.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <h3>Чек-листи поки недоступні</h3>
+                    <p>Скоро тут з'являться практичні списки для перевірки безпеки</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = checklists.map(checklist => `
+            <div class="checklist-card">
+                <div class="checklist-header">
+                    <h3 class="checklist-title">
+                        <span class="checklist-icon">📋</span>
+                        ${escapeHtml(checklist.title)}
+                    </h3>
+                    <span class="checklist-date">${formatDate(checklist.createdAt)}</span>
+                </div>
+                <div class="checklist-items">
+                    ${(checklist.items || []).map((item, index) => `
+                        <label class="checklist-item">
+                            <input type="checkbox" class="checklist-checkbox" data-checklist="${checklist.id}" data-item="${index}">
+                            <span class="checkmark"></span>
+                            <span class="item-text">${escapeHtml(item)}</span>
+                        </label>
+                    `).join('')}
+                </div>
+                <div class="checklist-footer">
+                    <span class="checklist-progress">
+                        <span class="progress-count" id="progress-${checklist.id}">0</span>/${(checklist.items || []).length} виконано
+                    </span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-bar-${checklist.id}" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        // Add checkbox event listeners
+        document.querySelectorAll('.checklist-checkbox').forEach(checkbox => {
+            // Load saved state from localStorage
+            const key = `checklist-${checkbox.dataset.checklist}-${checkbox.dataset.item}`;
+            checkbox.checked = localStorage.getItem(key) === 'true';
+
+            checkbox.addEventListener('change', function() {
+                localStorage.setItem(key, this.checked);
+                updateProgress(this.dataset.checklist);
+            });
+        });
+
+        // Initialize progress for all checklists
+        checklists.forEach(checklist => updateProgress(checklist.id));
+
+    } catch (error) {
+        console.error('Error loading checklists:', error);
+        if (error.message && error.message.includes('403')) {
+            document.getElementById('accessDenied').style.display = 'flex';
+            document.getElementById('checklistsContainer').style.display = 'none';
+        } else {
+            document.getElementById('checklistsContainer').innerHTML = `
+                <div class="error-state">
+                    <div class="error-icon">❌</div>
+                    <h3>Помилка завантаження</h3>
+                    <p>Не вдалося завантажити чек-листи. Спробуйте пізніше.</p>
+                    <button class="btn btn-primary" onclick="location.reload()">Оновити</button>
+                </div>
+            `;
+        }
+    }
+});
+
+function updateProgress(checklistId) {
+    const checkboxes = document.querySelectorAll(`input[data-checklist="${checklistId}"]`);
+    const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+    const total = checkboxes.length;
+    const percentage = total > 0 ? (checked / total) * 100 : 0;
+
+    const progressCount = document.getElementById(`progress-${checklistId}`);
+    const progressBar = document.getElementById(`progress-bar-${checklistId}`);
+
+    if (progressCount) progressCount.textContent = checked;
+    if (progressBar) progressBar.style.width = percentage + '%';
+}
+</script>
+</body>
+</html>

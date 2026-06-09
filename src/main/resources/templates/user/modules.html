@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Навчальні модулі')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Навчальні модулі</h1>
+            <p class="page-subtitle">Вивчайте основи інформаційної безпеки</p>
+        </div>
+
+        <!-- Access Level Info -->
+        <div id="accessInfo" class="info-box info-info" style="display: none;">
+            <div class="info-icon">ℹ️</div>
+            <div class="info-content">
+                <p id="accessInfoText"></p>
+            </div>
+        </div>
+
+        <!-- Modules Grid -->
+        <div class="modules-list" id="modulesList">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження модулів...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    const user = getCurrentUser();
+    const accessInfo = document.getElementById('accessInfo');
+    const accessInfoText = document.getElementById('accessInfoText');
+
+    if (user && user.volunteerStatus === 'PENDING') {
+        accessInfo.style.display = 'flex';
+        accessInfoText.textContent = 'Ви маєте доступ лише до вступних модулів. Після підтвердження вашого акаунту ви отримаєте доступ до всіх матеріалів.';
+    }
+
+    try {
+        const modules = await apiRequest('/api/modules');
+        const container = document.getElementById('modulesList');
+
+        if (modules.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📚</div>
+                    <h3>Модулі поки недоступні</h3>
+                    <p>Навчальні матеріали скоро з'являться</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = modules.map(module => `
+            <a href="/modules/${module.id}" class="module-card-large">
+                <div class="module-header">
+                    <span class="module-access-badge ${module.accessLevel === 'INTRO_ONLY' ? 'access-intro' : 'access-full'}">
+                        ${module.accessLevel === 'INTRO_ONLY' ? '📖 Вступний' : '📚 Повний доступ'}
+                    </span>
+                    <span class="module-date">${formatDate(module.createdAt)}</span>
+                </div>
+                <h3 class="module-title">${escapeHtml(module.title)}</h3>
+                <p class="module-description">${escapeHtml(module.shortDescription || 'Опис недоступний')}</p>
+                <div class="module-footer">
+                    <span class="module-action">Читати далі →</span>
+                </div>
+            </a>
+        `).join('');
+
+    } catch (error) {
+        console.error('Error loading modules:', error);
+        document.getElementById('modulesList').innerHTML = `
+            <div class="error-state">
+                <div class="error-icon">❌</div>
+                <h3>Помилка завантаження</h3>
+                <p>Не вдалося завантажити модулі. Спробуйте пізніше.</p>
+                <button class="btn btn-primary" onclick="location.reload()">Оновити</button>
+            </div>
+        `;
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Тести')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Тестування знань</h1>
+            <p class="page-subtitle">Перевірте свої знання з інформаційної безпеки</p>
+        </div>
+
+        <!-- Access Denied for non-approved users -->
+        <div id="accessDenied" class="info-box info-warning" style="display: none;">
+            <div class="info-icon">🔒</div>
+            <div class="info-content">
+                <h4>Доступ обмежено</h4>
+                <p>Тести доступні лише для підтверджених волонтерів. Дочекайтесь підтвердження вашого облікового запису.</p>
+                <a href="/dashboard" class="btn btn-outline btn-sm">← Назад до панелі</a>
+            </div>
+        </div>
+
+        <!-- Quizzes List -->
+        <div class="quizzes-list" id="quizzesList">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження тестів...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    const user = getCurrentUser();
+    if (user && user.volunteerStatus !== 'APPROVED') {
+        document.getElementById('accessDenied').style.display = 'flex';
+        document.getElementById('quizzesList').style.display = 'none';
+        return;
+    }
+
+    try {
+        const quizzes = await apiRequest('/api/quizzes');
+        const container = document.getElementById('quizzesList');
+
+        if (quizzes.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">📝</div>
+                    <h3>Тести поки недоступні</h3>
+                    <p>Скоро тут з'являться тести для перевірки знань</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="quizzes-grid">
+                ${quizzes.map(quiz => `
+                    <div class="quiz-card">
+                        <div class="quiz-icon">📝</div>
+                        <h3 class="quiz-title">${escapeHtml(quiz.title)}</h3>
+                        <div class="quiz-meta">
+                            <span class="quiz-questions">
+                                <span class="meta-icon">❓</span>
+                                ${quiz.questionCount || '?'} питань
+                            </span>
+                            <span class="quiz-date">
+                                <span class="meta-icon">📅</span>
+                                ${formatDate(quiz.createdAt)}
+                            </span>
+                        </div>
+                        <a href="/quizzes/${quiz.id}" class="btn btn-primary btn-block">Розпочати тест</a>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+
+    } catch (error) {
+        console.error('Error loading quizzes:', error);
+        if (error.message && error.message.includes('403')) {
+            document.getElementById('accessDenied').style.display = 'flex';
+            document.getElementById('quizzesList').style.display = 'none';
+        } else {
+            document.getElementById('quizzesList').innerHTML = `
+                <div class="error-state">
+                    <div class="error-icon">❌</div>
+                    <h3>Помилка завантаження</h3>
+                    <p>Не вдалося завантажити тести. Спробуйте пізніше.</p>
+                    <button class="btn btn-primary" onclick="location.reload()">Оновити</button>
+                </div>
+            `;
+        }
+    }
+});
+</script>
+</body>
+</html>

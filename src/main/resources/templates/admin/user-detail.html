@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Деталі користувача')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="/admin/users">← Назад до списку</a>
+        </div>
+
+        <div class="user-detail-container" id="userDetailContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Завантаження даних користувача...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Review Modal -->
+<div class="modal" id="reviewModal" style="display: none;">
+    <div class="modal-backdrop" onclick="closeModal()"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 class="modal-title" id="modalTitle">Дія</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Примітка (необов'язково):</label>
+                <textarea id="reviewNote" class="form-textarea" rows="3"
+                          placeholder="Додайте коментар до цієї дії..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">Скасувати</button>
+            <button class="btn" id="confirmActionBtn" onclick="confirmAction()">Підтвердити</button>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+let currentUser = null;
+let currentAction = null;
+
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+    requireAdmin();
+
+    // Get user ID from URL
+    const pathParts = window.location.pathname.split('/');
+    const userId = pathParts[pathParts.length - 1];
+
+    if (!userId) {
+        window.location.href = '/admin/users';
+        return;
+    }
+
+    await loadUserDetail(userId);
+});
+
+async function loadUserDetail(userId) {
+    try {
+        const user = await apiRequest(`/api/admin/users/${userId}`);
+        currentUser = user;
+        renderUserDetail(user);
+        document.title = user.fullName + ' | Адмін-панель';
+
+    } catch (error) {
+        console.error('Error loading user:', error);
+        document.getElementById('userDetailContainer').innerHTML = `
+            <div class="error-state">
+                <div class="error-icon">❌</div>
+                <h3>Користувача не знайдено</h3>
+                <p>Можливо, обліковий запис було видалено.</p>
+                <a href="/admin/users" class="btn btn-primary">До списку користувачів</a>
+            </div>
+        `;
+    }
+}
+
+function renderUserDetail(user) {
+    const container = document.getElementById('userDetailContainer');
+
+    const statusInfo = {
+        'PENDING': { text: 'Очікує підтвердження', class: 'status-pending', icon: '⏳' },
+        'APPROVED': { text: 'Підтверджено', class: 'status-approved', icon: '✅' },
+        'BLOCKED': { text: 'Заблоковано', class: 'status-blocked', icon: '🚫' }
+    };
+    const status = statusInfo[user.volunteerStatus] || { text: user.volunteerStatus, class: '', icon: '?' };
+
+    // Generate initials
+    const initials = user.fullName.split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .substring(0, 2);
+
+    // Determine available actions
+    let actionsHtml = '';
+    if (user.role !== 'ADMIN') {
+        if (user.volunteerStatus === 'PENDING') {
+            actionsHtml = `
+                <button class="btn btn-success" onclick="openReviewModal('APPROVE')">
+                    ✅ Підтвердити
+                </button>
+                <button class="btn btn-danger" onclick="openReviewModal('REJECT')">
+                    ❌ Відхилити
+                </button>
+            `;
+        } else if (user.volunteerStatus === 'APPROVED') {
+            actionsHtml = `
+                <button class="btn btn-danger" onclick="openReviewModal('BLOCK')">
+                    🚫 Заблокувати
+                </button>
+            `;
+        } else if (user.volunteerStatus === 'BLOCKED') {
+            actionsHtml = `
+                <button class="btn btn-success" onclick="openReviewModal('UNBLOCK')">
+                    🔓 Розблокувати
+                </button>
+            `;
+        }
+    } else {
+        actionsHtml = `<p class="admin-note">Неможливо змінити статус адміністратора</p>`;
+    }
+
+    container.innerHTML = `
+        <div class="user-detail-card">
+            <div class="user-detail-header">
+                <div class="user-avatar-large">
+                    <span>${initials}</span>
+                </div>
+                <div class="user-header-info">
+                    <h1 class="user-detail-name">${escapeHtml(user.fullName)}</h1>
+                    <p class="user-detail-email">${escapeHtml(user.email)}</p>
+                    <div class="user-badges">
+                        <span class="role-badge ${user.role === 'ADMIN' ? 'role-admin' : 'role-user'}">
+                            ${user.role === 'ADMIN' ? 'Адміністратор' : 'Користувач'}
+                        </span>
+                        <span class="status-badge ${status.class}">
+                            ${status.icon} ${status.text}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-detail-body">
+                <div class="detail-section">
+                    <h3 class="detail-section-title">Інформація про акаунт</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">ID користувача</span>
+                            <span class="detail-value detail-id">${user.id}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Дата реєстрації</span>
+                            <span class="detail-value">${formatDate(user.createdAt)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Останнє оновлення</span>
+                            <span class="detail-value">${formatDate(user.updatedAt)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h3 class="detail-section-title">Дії з акаунтом</h3>
+                    <div class="actions-row">
+                        ${actionsHtml}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function openReviewModal(action) {
+    currentAction = action;
+
+    const titles = {
+        'APPROVE': 'Підтвердити волонтера',
+        'REJECT': 'Відхилити заявку',
+        'BLOCK': 'Заблокувати користувача',
+        'UNBLOCK': 'Розблокувати користувача'
+    };
+
+    const btnClasses = {
+        'APPROVE': 'btn-success',
+        'REJECT': 'btn-danger',
+        'BLOCK': 'btn-danger',
+        'UNBLOCK': 'btn-success'
+    };
+
+    document.getElementById('modalTitle').textContent = titles[action] || action;
+    document.getElementById('reviewNote').value = '';
+
+    const confirmBtn = document.getElementById('confirmActionBtn');
+    confirmBtn.className = 'btn ' + (btnClasses[action] || 'btn-primary');
+    confirmBtn.textContent = titles[action] || 'Підтвердити';
+
+    document.getElementById('reviewModal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('reviewModal').style.display = 'none';
+    currentAction = null;
+}
+
+async function confirmAction() {
+    if (!currentUser || !currentAction) return;
+
+    const note = document.getElementById('reviewNote').value.trim();
+    const confirmBtn = document.getElementById('confirmActionBtn');
+
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Обробка...';
+
+    try {
+        await apiRequest(`/api/admin/users/${currentUser.id}/review`, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: currentAction,
+                note: note || null
+            })
+        });
+
+        closeModal();
+        showToast('Дію успішно виконано', 'success');
+
+        // Reload user data
+        await loadUserDetail(currentUser.id);
+
+    } catch (error) {
+        console.error('Error performing action:', error);
+        showToast('Помилка виконання дії', 'error');
+    } finally {
+        confirmBtn.disabled = false;
+    }
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeModal();
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="uk">
+<head th:replace="~{fragments/layout :: head('Панель керування')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="main">
+    <div class="container">
+        <!-- Status Banner for Pending Users -->
+        <div id="pendingBanner" class="banner banner-warning" style="display: none;">
+            <div class="banner-icon">⏳</div>
+            <div class="banner-content">
+                <h3>Ваш обліковий запис очікує на підтвердження</h3>
+                <p>Адміністратор перегляне вашу заявку найближчим часом. Поки що ви маєте доступ до вступних матеріалів.</p>
+            </div>
+        </div>
+
+        <!-- Status Banner for Blocked Users -->
+        <div id="blockedBanner" class="banner banner-error" style="display: none;">
+            <div class="banner-icon">🚫</div>
+            <div class="banner-content">
+                <h3>Ваш обліковий запис заблоковано</h3>
+                <p>Зверніться до адміністратора для отримання додаткової інформації.</p>
+            </div>
+        </div>
+
+        <!-- Welcome Section -->
+        <section class="dashboard-header">
+            <h1 class="page-title">Вітаємо, <span id="userName">Користувач</span>!</h1>
+            <p class="page-subtitle">Ваша панель навчання з кібербезпеки</p>
+        </section>
+
+        <!-- Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="modulesCount">-</span>
+                    <span class="stat-label">Доступних модулів</span>
+                </div>
+            </div>
+            <div class="stat-card stat-approved" style="display: none;">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="checklistsCount">-</span>
+                    <span class="stat-label">Чек-листів</span>
+                </div>
+            </div>
+            <div class="stat-card stat-approved" style="display: none;">
+                <div class="stat-icon">📝</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="quizzesCount">-</span>
+                    <span class="stat-label">Тестів</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏆</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="statusBadge">-</span>
+                    <span class="stat-label">Ваш статус</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="quick-actions">
+            <h2 class="section-title">Швидкі дії</h2>
+            <div class="actions-grid">
+                <a href="/modules" class="action-card">
+                    <div class="action-icon">📖</div>
+                    <h3 class="action-title">Навчальні модулі</h3>
+                    <p class="action-text">Переглянути доступні матеріали</p>
+                </a>
+                <a href="/checklists" class="action-card action-approved" style="display: none;">
+                    <div class="action-icon">📋</div>
+                    <h3 class="action-title">Чек-листи безпеки</h3>
+                    <p class="action-text">Практичні списки перевірки</p>
+                </a>
+                <a href="/quizzes" class="action-card action-approved" style="display: none;">
+                    <div class="action-icon">🎯</div>
+                    <h3 class="action-title">Пройти тест</h3>
+                    <p class="action-text">Перевірити свої знання</p>
+                </a>
+                <a href="/profile" class="action-card">
+                    <div class="action-icon">👤</div>
+                    <h3 class="action-title">Мій профіль</h3>
+                    <p class="action-text">Переглянути інформацію</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- Recent Modules -->
+        <section class="recent-modules">
+            <h2 class="section-title">Рекомендовані матеріали</h2>
+            <div class="modules-grid" id="recentModules">
+                <div class="loading">Завантаження...</div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    requireAuth();
+
+    const user = getCurrentUser();
+    if (user) {
+        document.getElementById('userName').textContent = user.fullName || user.email;
+
+        // Show status badge
+        const statusBadge = document.getElementById('statusBadge');
+        const statusMap = {
+            'PENDING': 'Очікує',
+            'APPROVED': 'Підтверджено',
+            'BLOCKED': 'Заблоковано'
+        };
+        statusBadge.textContent = statusMap[user.volunteerStatus] || user.volunteerStatus;
+
+        // Show/hide based on status
+        if (user.volunteerStatus === 'PENDING') {
+            document.getElementById('pendingBanner').style.display = 'flex';
+        } else if (user.volunteerStatus === 'BLOCKED') {
+            document.getElementById('blockedBanner').style.display = 'flex';
+        } else if (user.volunteerStatus === 'APPROVED') {
+            // Show approved-only elements
+            document.querySelectorAll('.stat-approved, .action-approved').forEach(el => {
+                el.style.display = '';
+            });
+        }
+    }
+
+    // Load modules
+    try {
+        const modules = await apiRequest('/api/modules');
+        document.getElementById('modulesCount').textContent = modules.length;
+
+        const modulesContainer = document.getElementById('recentModules');
+        if (modules.length > 0) {
+            modulesContainer.innerHTML = modules.slice(0, 3).map(m => `
+                <a href="/modules/${m.id}" class="module-card">
+                    <div class="module-access ${m.accessLevel === 'INTRO_ONLY' ? 'access-intro' : 'access-full'}">
+                        ${m.accessLevel === 'INTRO_ONLY' ? 'Вступний' : 'Повний доступ'}
+                    </div>
+                    <h3 class="module-title">${escapeHtml(m.title)}</h3>
+                    <p class="module-desc">${escapeHtml(m.shortDescription || '')}</p>
+                </a>
+            `).join('');
+        } else {
+            modulesContainer.innerHTML = '<p class="empty-message">Модулі поки недоступні</p>';
+        }
+    } catch (error) {
+        console.error('Error loading modules:', error);
+    }
+
+    // Load checklists and quizzes counts for approved users
+    const user2 = getCurrentUser();
+    if (user2 && user2.volunteerStatus === 'APPROVED') {
+        try {
+            const [checklists, quizzes] = await Promise.all([
+                apiRequest('/api/checklists'),
+                apiRequest('/api/quizzes')
+            ]);
+            document.getElementById('checklistsCount').textContent = checklists.length;
+            document.getElementById('quizzesCount').textContent = quizzes.length;
+        } catch (error) {
+            console.error('Error loading counts:', error);
+        }
+    }
+});
+</script>
+</body>
+</html>
